@@ -1,0 +1,65 @@
+INFO 2026-11-08 01:57:09,864 serve 2406097 -- Started Serve in namespace "serve".
+
+=== Setup =================================================================
+INFO 2026-11-08 01:57:09,903 serve 2406097 -- Connecting to existing Serve app in namespace "serve". New http_options/controller_options will not be applied.
+INFO 2026-11-08 01:57:14,078 serve 2406097 -- Application 'eta' is ready at http://127.0.0.1:8000/.
+ray cluster resources: {'CPU': 2.0}
+CPU reservation: router 1x0.25 + prod 2x0.25 + candidate <= 3x0.25 = 1.50 CPU (<= 2)
+candidate autoscaling_config: {'min_replicas': 1, 'initial_replicas': 1, 'max_replicas': 3, 'target_ongoing_requests': 2, 'upscale_delay_s': 10, 'downscale_delay_s': 60, 'look_back_period_s': 15}
+deployed build(weight=0.2) in 4.2s
+  EtaProd       status=HEALTHY replicas={'RUNNING': 2}
+  EtaCandidate  status=HEALTHY replicas={'RUNNING': 1}
+  Router        status=HEALTHY replicas={'RUNNING': 1}
+available CPU after deploy: 1.0
+
+=== (a) share of 1000 customers on the candidate, weight=0.2 ==============
+arms: {'v1': 777, 'v2': 223}  share_v2=0.223  allowed=[0.16, 0.24]
+model replicas that answered: {'EtaProd#1nlbo118': 400, 'EtaProd#6njmzf9i': 377, 'EtaCandidate#mlnwx1zp': 223}
+PASS (a)
+
+=== (b) 200 customers, second call -> same arm ============================
+200 customers re-queried: 0 changed arm; arms on 2nd call: {'v1': 144, 'v2': 56}
+PASS (b)
+
+=== (c) delete + redeploy the identical app, then re-query ================
+INFO 2026-11-08 01:57:23,725 serve 2406097 -- Deleting app ['eta']
+INFO 2026-11-08 01:57:26,783 serve 2406097 -- Connecting to existing Serve app in namespace "serve". New http_options/controller_options will not be applied.
+INFO 2026-11-08 01:57:30,934 serve 2406097 -- Application 'eta' is ready at http://127.0.0.1:8000/.
+application deleted; replicas gone: True
+deployed build(weight=0.2) in 4.2s
+router before: Router#5kw5t044  router(s) after: ['Router#ftld8avh']
+1000 customers after redeploy: 0 changed arm
+PASS (c)
+
+=== (d) raise weight 0.2 -> 0.5 (in-place update) =========================
+INFO 2026-11-08 01:57:39,157 serve 2406097 -- Connecting to existing Serve app in namespace "serve". New http_options/controller_options will not be applied.
+INFO 2026-11-08 01:57:46,221 serve 2406097 -- Application 'eta' is ready at http://127.0.0.1:8000/.
+deployed build(weight=0.5) in 7.1s
+share_v2: 0.223 -> 0.502   v1->v2: 279   v2->v1: 0
+transition matrix: {('v1', 'v1'): 498, ('v1', 'v2'): 279, ('v2', 'v2'): 223}
+PASS (d)
+
+=== (e) X-Beta: 1 forces the candidate (50 requests from prod-arm customers) 
+with X-Beta: 1 -> 50/50 on v2;  same customers without header -> 50/50 on v1
+PASS (e)
+
+=== (f, informational) candidate autoscaling under load, extra_work_ms=20 =
+INFO 2026-11-08 01:57:55,280 serve 2406097 -- Connecting to existing Serve app in namespace "serve". New http_options/controller_options will not be applied.
+INFO 2026-11-08 01:58:02,340 serve 2406097 -- Application 'eta' is ready at http://127.0.0.1:8000/.
+deployed build(weight=0.2, {'extra_work_ms': 20.0}) in 7.1s
+t=10s  EtaProd       status=HEALTHY replicas={'RUNNING': 2}
+  EtaCandidate  status=HEALTHY replicas={'RUNNING': 1}
+  Router        status=HEALTHY replicas={'RUNNING': 1}
+t=20s  EtaProd       status=HEALTHY replicas={'RUNNING': 2}
+  EtaCandidate  status=HEALTHY replicas={'RUNNING': 1}
+  Router        status=HEALTHY replicas={'RUNNING': 1}
+t=30s  EtaProd       status=HEALTHY replicas={'RUNNING': 2}
+  EtaCandidate  status=HEALTHY replicas={'RUNNING': 2}
+  Router        status=HEALTHY replicas={'RUNNING': 1}
+t=40s  EtaProd       status=HEALTHY replicas={'RUNNING': 2}
+  EtaCandidate  status=HEALTHY replicas={'RUNNING': 2}
+  Router        status=HEALTHY replicas={'RUNNING': 1}
+2119 requests sent with X-Beta: 1 at concurrency 8
+
+=== ALL CHECKS PASSED =====================================================
+[33m(raylet)[0m Task ServeController.graceful_shutdown failed. There are infinite retries remaining, so the task will be retried. Error: The actor is dead because it was killed by `ray.kill`.

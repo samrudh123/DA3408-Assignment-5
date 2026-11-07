@@ -1,0 +1,35 @@
+# prod:      mlflow models serve -m "models:/eta-model@prod"      -p 5101 --env-manager local
+# candidate: mlflow models serve -m "models:/eta-model@candidate" -p 5102 --env-manager local
+$ python partB/eta_mlflow.py shadow
+{
+  "n_requests_per_server": 200,
+  "served_versions": {
+    "prod": [
+      "v1"
+    ],
+    "candidate": [
+      "v2"
+    ]
+  },
+  "mean_abs_diff_min": 9.484,
+  "median_abs_diff_min": 7.1,
+  "max_abs_diff_min": 51.7,
+  "pct_diff_gt_10min": 35.0,
+  "p50_ms": {
+    "prod": 7.7,
+    "candidate": 7.95
+  },
+  "p95_ms": {
+    "prod": 9.75,
+    "candidate": 10.15
+  },
+  "mean_eta_min": {
+    "prod": 118.93,
+    "candidate": 119.02
+  }
+}
+
+# Alias experiment: move @prod to registry version 2 while the 5101 server keeps running
+before move : @prod -> 1 | server 5101 answers {'eta_minutes': 102.2, 'model_version': 'v1'}
+after move  : @prod -> 2 | server 5101 answers {'eta_minutes': 102.2, 'model_version': 'v1'}
+restored    : @prod -> 1

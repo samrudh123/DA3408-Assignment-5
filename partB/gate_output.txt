@@ -1,0 +1,83 @@
+$ python partB/eta_mlflow.py gate
+{
+  "thresholds": "defaults",
+  "prod": {
+    "mae": 11.9553,
+    "mae_rush": 19.6799,
+    "mae_rain": 11.6227,
+    "p95_ms": 2.112,
+    "n_rows": 2000,
+    "n_rush": 571,
+    "n_rain": 994,
+    "model_version": "v1"
+  },
+  "candidate": {
+    "mae": 6.1049,
+    "mae_rush": 8.5795,
+    "mae_rain": 6.2853,
+    "p95_ms": 1.914,
+    "n_rows": 2000,
+    "n_rush": 571,
+    "n_rain": 994,
+    "model_version": "v2"
+  },
+  "criteria": {
+    "mae_gain": true,
+    "latency_p95": true,
+    "rush_slice": true,
+    "rain_slice": true
+  },
+  "promote": true,
+  "details": {
+    "rel_mae_gain": 0.4894,
+    "min_rel_gain": 0.03,
+    "cand_p95_ms": 1.914,
+    "max_p95_ms": 10.0,
+    "rush_rel_change": -0.564,
+    "rain_rel_change": -0.4592,
+    "max_slice_regression": 0.05
+  }
+}
+
+$ python partB/eta_mlflow.py gate --min-rel-gain 0.60
+{
+  "thresholds": {
+    "min_rel_gain": 0.6
+  },
+  "prod": {
+    "mae": 11.9553,
+    "mae_rush": 19.6799,
+    "mae_rain": 11.6227,
+    "p95_ms": 2.634,
+    "n_rows": 2000,
+    "n_rush": 571,
+    "n_rain": 994,
+    "model_version": "v1"
+  },
+  "candidate": {
+    "mae": 6.1049,
+    "mae_rush": 8.5795,
+    "mae_rain": 6.2853,
+    "p95_ms": 2.527,
+    "n_rows": 2000,
+    "n_rush": 571,
+    "n_rain": 994,
+    "model_version": "v2"
+  },
+  "criteria": {
+    "mae_gain": false,
+    "latency_p95": true,
+    "rush_slice": true,
+    "rain_slice": true
+  },
+  "promote": false,
+  "details": {
+    "rel_mae_gain": 0.4894,
+    "min_rel_gain": 0.6,
+    "cand_p95_ms": 2.527,
+    "max_p95_ms": 10.0,
+    "rush_rel_change": -0.564,
+    "rain_rel_change": -0.4592,
+    "max_slice_regression": 0.05
+  }
+}
